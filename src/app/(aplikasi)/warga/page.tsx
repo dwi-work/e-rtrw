@@ -1,32 +1,32 @@
 "use client";
 
-// Halaman Data Warga: daftar warga dengan kotak pencarian.
-// Tambah dan ubah data dikerjakan di Tahap 5.
+// Halaman Data Warga: daftar, pencarian, tambah, dan ubah data warga.
 import { useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, Plus, Pencil } from "lucide-react";
+import FormWarga, { type WargaForm } from "@/components/form-warga";
+import Modal from "@/components/modal";
 
-type Warga = {
-  id: number;
-  nama: string;
-  blok_rumah: string;
-  nomor_kk: string;
-  nomor_hp: string | null;
-  status_tinggal: string;
-};
+type Warga = WargaForm & { id: number };
 
-const LABEL_STATUS: Record<string, string> = {
-  tetap: "Tetap",
-  kontrak: "Kontrak",
-  pindah: "Pindah",
-};
+const LABEL_STATUS: Record<string, string> = { tetap: "Tetap", kontrak: "Kontrak", pindah: "Pindah" };
+const PERAN_BOLEH_UBAH = ["admin", "ketua_rt", "sekretaris"];
 
 export default function HalamanWarga() {
   const [q, setQ] = useState("");
   const [daftar, setDaftar] = useState<Warga[]>([]);
   const [sedangMemuat, setSedangMemuat] = useState(true);
   const [pesanError, setPesanError] = useState<string | null>(null);
+  const [versi, setVersi] = useState(0); // naik setiap data berubah, supaya daftar dimuat ulang
+  const [peran, setPeran] = useState<string | null>(null);
+  const [formAktif, setFormAktif] = useState<{ mode: "tambah" } | { mode: "ubah"; warga: Warga } | null>(null);
+  const [notifikasi, setNotifikasi] = useState<string | null>(null);
 
-  // Ambil ulang daftar setiap kata pencarian berubah
+  const bolehUbah = peran !== null && PERAN_BOLEH_UBAH.includes(peran);
+
+  useEffect(() => {
+    fetch("/api/saya").then((r) => r.json()).then((d) => setPeran(d.pengguna?.peran ?? null));
+  }, []);
+
   useEffect(() => {
     const kendali = new AbortController();
     setSedangMemuat(true);
@@ -44,14 +44,48 @@ export default function HalamanWarga() {
       .finally(() => setSedangMemuat(false));
 
     return () => kendali.abort();
-  }, [q]);
+  }, [q, versi]);
+
+  function selesaiSimpan(pesan: string) {
+    setFormAktif(null);
+    setNotifikasi(pesan);
+    setVersi((v) => v + 1);
+  }
 
   return (
     <main className="space-y-4 p-4 md:p-6">
-      <div>
-        <h1 className="text-xl font-bold text-teks">Data Warga</h1>
-        <p className="text-sm text-teks/70">Cari berdasarkan nama, blok/nomor rumah, atau nomor KK.</p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-teks">Data Warga</h1>
+          <p className="text-sm text-teks/70">Cari berdasarkan nama, blok/nomor rumah, atau nomor KK.</p>
+        </div>
+        {bolehUbah && !formAktif && (
+          <button
+            onClick={() => { setNotifikasi(null); setFormAktif({ mode: "tambah" }); }}
+            className="flex shrink-0 items-center gap-1 rounded-md bg-aksen px-3 py-2 text-sm font-medium text-white"
+          >
+            <Plus className="h-4 w-4" /> Tambah
+          </button>
+        )}
       </div>
+
+      {notifikasi && (
+        <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">{notifikasi}</p>
+      )}
+
+      <Modal
+        judul={formAktif?.mode === "ubah" ? "Ubah Data Warga" : "Tambah Warga"}
+        terbuka={formAktif !== null}
+        onTutup={() => setFormAktif(null)}
+      >
+        {formAktif && (
+          <FormWarga
+            awal={formAktif.mode === "ubah" ? formAktif.warga : undefined}
+            onBatal={() => setFormAktif(null)}
+            onSelesai={() => selesaiSimpan(formAktif.mode === "tambah" ? "Data warga berhasil ditambahkan." : "Data warga berhasil diperbarui.")}
+          />
+        )}
+      </Modal>
 
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-teks/50" />
@@ -65,13 +99,9 @@ export default function HalamanWarga() {
         />
       </div>
 
-      {pesanError && (
-        <p role="alert" className="text-sm text-red-700">{pesanError}</p>
-      )}
+      {pesanError && <p role="alert" className="text-sm text-red-700">{pesanError}</p>}
 
-      {sedangMemuat && daftar.length === 0 && (
-        <p className="text-sm text-teks/70">Memuat data...</p>
-      )}
+      {sedangMemuat && daftar.length === 0 && <p className="text-sm text-teks/70">Memuat data...</p>}
 
       {!sedangMemuat && !pesanError && daftar.length === 0 && (
         <p className="rounded-md bg-kartu p-4 text-sm text-teks/70">
@@ -81,7 +111,6 @@ export default function HalamanWarga() {
 
       {daftar.length > 0 && (
         <>
-          {/* Tampilan tabel untuk layar lebar */}
           <div className="hidden overflow-x-auto rounded-xl bg-kartu shadow-sm md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-teks/10 text-teks/70">
@@ -91,6 +120,7 @@ export default function HalamanWarga() {
                   <th className="px-4 py-3 font-medium">Nomor KK</th>
                   <th className="px-4 py-3 font-medium">Nomor HP</th>
                   <th className="px-4 py-3 font-medium">Status</th>
+                  {bolehUbah && <th className="px-4 py-3" />}
                 </tr>
               </thead>
               <tbody>
@@ -101,13 +131,19 @@ export default function HalamanWarga() {
                     <td className="px-4 py-3">{w.nomor_kk}</td>
                     <td className="px-4 py-3">{w.nomor_hp ?? "-"}</td>
                     <td className="px-4 py-3">{LABEL_STATUS[w.status_tinggal] ?? w.status_tinggal}</td>
+                    {bolehUbah && (
+                      <td className="px-4 py-3 text-right">
+                        <button onClick={() => { setNotifikasi(null); setFormAktif({ mode: "ubah", warga: w }); }} className="inline-flex items-center gap-1 text-aksen hover:underline">
+                          <Pencil className="h-3.5 w-3.5" /> Ubah
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
-          {/* Tampilan kartu untuk HP */}
           <div className="space-y-3 md:hidden">
             {daftar.map((w) => (
               <div key={w.id} className="rounded-xl bg-kartu p-4 shadow-sm">
@@ -116,6 +152,11 @@ export default function HalamanWarga() {
                 <p className="text-sm text-teks/70">KK: {w.nomor_kk}</p>
                 <p className="text-sm text-teks/70">HP: {w.nomor_hp ?? "-"}</p>
                 <p className="mt-1 text-sm">Status: {LABEL_STATUS[w.status_tinggal] ?? w.status_tinggal}</p>
+                {bolehUbah && (
+                  <button onClick={() => { setNotifikasi(null); setFormAktif({ mode: "ubah", warga: w }); }} className="mt-2 inline-flex items-center gap-1 text-sm text-aksen">
+                    <Pencil className="h-3.5 w-3.5" /> Ubah
+                  </button>
+                )}
               </div>
             ))}
           </div>

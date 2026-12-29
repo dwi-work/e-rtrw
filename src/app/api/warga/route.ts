@@ -1,7 +1,8 @@
 // GET /api/warga?q=...: daftar warga, bisa dicari berdasarkan nama, blok/nomor rumah, atau nomor KK.
-// Semua peran yang sudah login boleh melihat (PRD bagian 4).
+// POST /api/warga: tambah warga (sekretaris, ketua RT, dan admin).
 import { getDb } from "@/lib/database";
-import { jawabanError, wajibLogin } from "@/lib/auth";
+import { jawabanError, pastikanJson, wajibLogin } from "@/lib/auth";
+import { cekDataWarga, rapikanDataWarga } from "@/lib/validasi-warga";
 
 // Mengubah karakter khusus LIKE (%, _, \) menjadi karakter biasa
 function escapeLike(teks: string) {
@@ -15,22 +16,52 @@ export async function GET(request: Request) {
   const q = (new URL(request.url).searchParams.get("q") ?? "").trim();
   if (q.length > 100) return jawabanError(400, "Kata pencarian terlalu panjang.");
 
+  const kolom = "id, nama, blok_rumah, nomor_kk, nik, nomor_hp, status_tinggal, tanggal_lahir, jenis_kelamin";
   const db = getDb();
   const daftar = q
     ? db
         .prepare(
-          `SELECT id, nama, blok_rumah, nomor_kk, nomor_hp, status_tinggal
-           FROM warga
+          `SELECT ${kolom} FROM warga
            WHERE nama LIKE ? ESCAPE '\\' OR blok_rumah LIKE ? ESCAPE '\\' OR nomor_kk LIKE ? ESCAPE '\\'
            ORDER BY blok_rumah, nama`
         )
         .all(`%${escapeLike(q)}%`, `%${escapeLike(q)}%`, `%${escapeLike(q)}%`)
-    : db
-        .prepare(
-          `SELECT id, nama, blok_rumah, nomor_kk, nomor_hp, status_tinggal
-           FROM warga ORDER BY blok_rumah, nama`
-        )
-        .all();
+    : db.prepare(`SELECT ${kolom} FROM warga ORDER BY blok_rumah, nama`).all();
 
   return Response.json({ warga: daftar, jumlah: daftar.length });
+}
+
+export async function POST(request: Request) {
+  const salah = pastikanJson(request);
+  if (salah) return salah;
+
+  const hasil = await wajibLogin(["admin", "ketua_rt", "sekretaris"]);
+  if ("respons" in hasil) return hasil.respons;
+
+  let mentah: Record<string, unknown>;
+  try {
+    mentah = await request.json();
+  } catch {
+    return jawabanError(400, "Data yang dikirim tidak valid.");
+  }
+
+  const data = rapikanDataWarga(mentah);
+  const pesan = cekDataWarga(data);
+  if (pesan) return jawabanError(400, pesan);
+
+  const db = getDb();
+  db.exec("BEGIN");
+  try {
+    const hasilSimpan = db
+      .prepare(
+        `INSERT INTO warga (nama, blok_rumah, nomor_kk, nik, nomor_hp, status_tinggal, tanggal_lahir, jenis_kelamin)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(data.nama, data.blok_rumah, data.nomor_kk, data.nik, data.nomor_hp, data.status_tinggal, data.tanggal_lahir, data.jenis_kelamin);
+    db.exec("COMMIT");
+    return Response.json({ pesan: "Data warga berhasil ditambahkan.", id: Number(hasilSimpan.lastInsertRowid) }, { status: 201 });
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
 }
