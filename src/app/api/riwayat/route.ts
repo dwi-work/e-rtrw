@@ -1,9 +1,10 @@
+import { wajibIzin } from "@/lib/izin";
 // GET /api/riwayat: daftar perubahan data, terbaru di atas (hanya admin dan ketua RT)
 import { getDb } from "@/lib/database";
 import { wajibLogin } from "@/lib/auth";
 
 export async function GET() {
-  const hasil = await wajibLogin(["admin", "ketua_rt"]);
+  const hasil = await wajibIzin("riwayat.lihat");
   if ("respons" in hasil) return hasil.respons;
 
   const daftar = getDb()

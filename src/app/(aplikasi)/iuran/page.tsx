@@ -26,8 +26,6 @@ type Data = {
 };
 
 const NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
-const PERAN_UBAH_NOMINAL = ["admin", "ketua_rt"];
-const PERAN_BAYAR = ["admin", "ketua_rt", "sekretaris", "bendahara"];
 
 const rupiah = (n: number) => `Rp${n.toLocaleString("id-ID")}`;
 
@@ -40,6 +38,7 @@ export default function HalamanIuran() {
   const [pesanError, setPesanError] = useState<string | null>(null);
   const [versi, setVersi] = useState(0);
   const [peran, setPeran] = useState<string | null>(null);
+  const [izin, setIzin] = useState<string[]>([]);
   const [notifikasi, setNotifikasi] = useState<string | null>(null);
 
   // Modal nominal khusus
@@ -55,11 +54,11 @@ export default function HalamanIuran() {
   const [pesanBayar, setPesanBayar] = useState<string | null>(null);
   const [sedangBayar, setSedangBayar] = useState(false);
 
-  const bolehUbahNominal = peran !== null && PERAN_UBAH_NOMINAL.includes(peran);
-  const bolehBayar = peran !== null && PERAN_BAYAR.includes(peran);
+  const bolehUbahNominal = izin.includes("iuran.nominal");
+  const bolehBayar = izin.includes("iuran.bayar");
 
   useEffect(() => {
-    fetch("/api/saya").then((r) => r.json()).then((d) => setPeran(d.pengguna?.peran ?? null));
+    fetch("/api/saya").then((r) => r.json()).then((d) => { setPeran(d.pengguna?.peran ?? null); setIzin(d.izin ?? []); });
   }, []);
 
   useEffect(() => {

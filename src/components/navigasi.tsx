@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Home, Users, Wallet, FileText, Settings, History, Menu, X, LogOut } from "lucide-react";
 import { DAFTAR_MENU, type ItemMenu } from "@/lib/menu";
-import type { Peran } from "@/lib/auth";
 
 const IKON: Record<ItemMenu["ikon"], React.ComponentType<{ className?: string }>> = {
   beranda: Home,
@@ -18,10 +17,10 @@ const IKON: Record<ItemMenu["ikon"], React.ComponentType<{ className?: string }>
 };
 
 // Isi menu yang sama dipakai di sidebar lebar dan menu geser
-function DaftarLink({ peran, onPilih }: { peran: Peran; onPilih?: () => void }) {
+function DaftarLink({ izin, onPilih }: { izin: string[]; onPilih?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
-  const menuTampil = DAFTAR_MENU.filter((m) => m.peranBoleh.includes(peran));
+  const menuTampil = DAFTAR_MENU.filter((m) => m.izin === null || izin.includes(m.izin));
 
   async function keluar() {
     await fetch("/api/keluar", { method: "POST", headers: { "Content-Type": "application/json" } });
@@ -62,22 +61,22 @@ function DaftarLink({ peran, onPilih }: { peran: Peran; onPilih?: () => void }) 
   );
 }
 
-export default function Navigasi({ peran, namaPeran }: { peran: Peran; namaPeran: string }) {
+export default function Navigasi({ izin, namaPeran }: { izin: string[]; namaPeran: string }) {
   const [terbuka, setTerbuka] = useState(false);
 
   return (
     <>
       {/* Sidebar untuk layar lebar (tablet dan laptop) */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-6 border-r border-teks/10 bg-kartu p-4 md:flex">
+      <aside className="sticky top-0 hidden print:hidden h-screen w-60 shrink-0 flex-col gap-6 border-r border-teks/10 bg-kartu p-4 md:flex">
         <div>
           <p className="text-lg font-bold text-teks">Data RT/RW</p>
           <p className="text-xs text-teks/60">{namaPeran}</p>
         </div>
-        <DaftarLink peran={peran} />
+        <DaftarLink izin={izin} />
       </aside>
 
       {/* Bar atas untuk layar kecil (HP) */}
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-teks/10 bg-kartu px-4 py-3 md:hidden">
+      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-teks/10 bg-kartu px-4 py-3 md:hidden print:hidden">
         <p className="font-bold text-teks">Data RT/RW</p>
         <button
           onClick={() => setTerbuka(true)}
@@ -102,7 +101,7 @@ export default function Navigasi({ peran, namaPeran }: { peran: Peran; namaPeran
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <DaftarLink peran={peran} onPilih={() => setTerbuka(false)} />
+            <DaftarLink izin={izin} onPilih={() => setTerbuka(false)} />
           </div>
         </div>
       )}

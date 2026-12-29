@@ -1,3 +1,4 @@
+import { wajibIzin } from "@/lib/izin";
 // GET /api/warga?q=...: daftar warga, bisa dicari berdasarkan nama, blok/nomor rumah, atau nomor KK.
 // POST /api/warga: tambah warga (sekretaris, ketua RT, dan admin). Setiap tambah dicatat di riwayat.
 import { getDb } from "@/lib/database";
@@ -11,7 +12,7 @@ function escapeLike(teks: string) {
 }
 
 export async function GET(request: Request) {
-  const hasil = await wajibLogin();
+  const hasil = await wajibIzin("warga.lihat");
   if ("respons" in hasil) return hasil.respons;
 
   const q = (new URL(request.url).searchParams.get("q") ?? "").trim();
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
   const salah = pastikanJson(request);
   if (salah) return salah;
 
-  const hasil = await wajibLogin(["admin", "ketua_rt", "sekretaris"]);
+  const hasil = await wajibIzin("warga.ubah");
   if ("respons" in hasil) return hasil.respons;
 
   let mentah: Record<string, unknown>;

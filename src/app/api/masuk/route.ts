@@ -17,17 +17,15 @@ export async function POST(request: Request) {
 
   const username = String(data.username ?? "").trim();
   const password = String(data.password ?? "");
-  if (!username || !password) {
-    return jawabanError(400, "Username dan password wajib diisi.");
-  }
+  if (!username || !password) return jawabanError(400, "Username dan password wajib diisi.");
 
   const baris = getDb()
-    .prepare("SELECT id, username, password_hash, peran, nama FROM pengguna WHERE username = ?")
+    .prepare("SELECT id, username, password_hash, peran, nama, perlu_ganti_password FROM pengguna WHERE username = ?")
     .get(username) as
-    | { id: number; username: string; password_hash: string; peran: string; nama: string }
+    | { id: number; username: string; password_hash: string; peran: string; nama: string; perlu_ganti_password: number }
     | undefined;
 
-  // Pesan sama untuk username salah dan password salah, supaya tidak membocorkan akun yang ada
+  // Pesan sama untuk username salah dan password salah
   if (!baris || !bcrypt.compareSync(password, baris.password_hash)) {
     return jawabanError(401, "Username atau password salah.");
   }
@@ -43,7 +41,13 @@ export async function POST(request: Request) {
   });
 
   return Response.json({
-    pengguna: { id: baris.id, username: baris.username, peran: baris.peran, nama: baris.nama },
+    pengguna: {
+      id: baris.id,
+      username: baris.username,
+      peran: baris.peran,
+      nama: baris.nama,
+      perlu_ganti_password: Number(baris.perlu_ganti_password) === 1,
+    },
     peringatanPasswordAwal: passwordAwalMasihDipakai(baris.id),
   });
 }

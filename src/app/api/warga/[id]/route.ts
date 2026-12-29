@@ -1,3 +1,4 @@
+import { wajibIzin } from "@/lib/izin";
 // PUT /api/warga/[id]: ubah data warga (sekretaris, ketua RT, dan admin). Setiap ubah dicatat di riwayat.
 import { getDb } from "@/lib/database";
 import { jawabanError, pastikanJson, wajibLogin } from "@/lib/auth";
@@ -8,7 +9,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   const salah = pastikanJson(request);
   if (salah) return salah;
 
-  const hasil = await wajibLogin(["admin", "ketua_rt", "sekretaris"]);
+  const hasil = await wajibIzin("warga.ubah");
   if ("respons" in hasil) return hasil.respons;
 
   const { id } = await params;

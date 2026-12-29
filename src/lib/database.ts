@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
 import bcrypt from "bcryptjs";
+import { DAFTAR_IZIN, PERAN_NON_ADMIN } from "@/lib/izin-daftar";
 
 // Lokasi file database (relatif terhadap folder project)
 const LOKASI_DB = path.join(process.cwd(), "data", "data-rtrw.db");
@@ -83,6 +84,19 @@ CREATE TABLE IF NOT EXISTS sesi (
   kedaluwarsa TEXT NOT NULL
 );
 
+-- Pengaturan umum tambahan: kop surat dan logo (key-value)
+CREATE TABLE IF NOT EXISTS pengaturan_umum (
+  kunci TEXT PRIMARY KEY,
+  nilai TEXT NOT NULL
+);
+
+-- Hak akses per peran (admin selalu punya semua izin, tidak disimpan di sini)
+CREATE TABLE IF NOT EXISTS hak_akses (
+  peran TEXT NOT NULL,
+  izin TEXT NOT NULL,
+  PRIMARY KEY (peran, izin)
+);
+
 CREATE TABLE IF NOT EXISTS riwayat_perubahan (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   pengguna_id INTEGER NOT NULL REFERENCES pengguna(id),
@@ -128,6 +142,21 @@ const globalUntukDb = globalThis as unknown as { __db?: DatabaseSync };
 function siapkanDatabase(db: DatabaseSync) {
   db.exec("PRAGMA foreign_keys = ON;");
   db.exec(SKEMA);
+
+  // Migrasi: kolom wajib ganti password (untuk database yang sudah ada)
+  const kolomPengguna = db.prepare("PRAGMA table_info(pengguna)").all() as { name: string }[];
+  if (!kolomPengguna.some((k) => k.name === "perlu_ganti_password")) {
+    db.exec("ALTER TABLE pengguna ADD COLUMN perlu_ganti_password INTEGER NOT NULL DEFAULT 0");
+  }
+
+  // Isi hak akses awal bila belum ada sama sekali
+  const jumlahHak = (db.prepare("SELECT COUNT(*) AS n FROM hak_akses").get() as { n: number }).n;
+  if (jumlahHak === 0) {
+    const tambahHak = db.prepare("INSERT OR IGNORE INTO hak_akses (peran, izin) VALUES (?, ?)");
+    for (const izin of DAFTAR_IZIN) {
+      for (const peran of izin.default) tambahHak.run(peran, izin.kunci);
+    }
+  }
 
   // Data contoh hanya dibuat kalau belum ada pengguna sama sekali
   const jumlahPengguna = db.prepare("SELECT COUNT(*) AS jumlah FROM pengguna").get() as { jumlah: number };

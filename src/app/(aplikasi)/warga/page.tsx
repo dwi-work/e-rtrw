@@ -10,7 +10,6 @@ import { GAYA_HALAMAN, GAYA_JUDUL, GAYA_KETERANGAN, GAYA_TOMBOL_UTAMA } from "@/
 type Warga = WargaForm & { id: number };
 
 const LABEL_STATUS: Record<string, string> = { tetap: "Tetap", kontrak: "Kontrak", pindah: "Pindah" };
-const PERAN_BOLEH_UBAH = ["admin", "ketua_rt", "sekretaris"];
 
 export default function HalamanWarga() {
   const [q, setQ] = useState("");
@@ -19,13 +18,14 @@ export default function HalamanWarga() {
   const [pesanError, setPesanError] = useState<string | null>(null);
   const [versi, setVersi] = useState(0); // naik setiap data berubah, supaya daftar dimuat ulang
   const [peran, setPeran] = useState<string | null>(null);
+  const [izin, setIzin] = useState<string[]>([]);
   const [formAktif, setFormAktif] = useState<{ mode: "tambah" } | { mode: "ubah"; warga: Warga } | null>(null);
   const [notifikasi, setNotifikasi] = useState<string | null>(null);
 
-  const bolehUbah = peran !== null && PERAN_BOLEH_UBAH.includes(peran);
+  const bolehUbah = izin.includes("warga.ubah");
 
   useEffect(() => {
-    fetch("/api/saya").then((r) => r.json()).then((d) => setPeran(d.pengguna?.peran ?? null));
+    fetch("/api/saya").then((r) => r.json()).then((d) => { setPeran(d.pengguna?.peran ?? null); setIzin(d.izin ?? []); });
   }, []);
 
   useEffect(() => {

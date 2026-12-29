@@ -1,3 +1,4 @@
+import { wajibIzin } from "@/lib/izin";
 // POST /api/iuran/pembayaran
 //   Mencatat pembayaran iuran untuk satu atau beberapa bulan sekaligus.
 //   Isian: warga_id, bulan_mulai, tahun_mulai, jumlah_bulan (1-12).
@@ -12,7 +13,7 @@ export async function POST(request: Request) {
   const salah = pastikanJson(request);
   if (salah) return salah;
 
-  const hasil = await wajibLogin(["admin", "ketua_rt", "sekretaris", "bendahara"]);
+  const hasil = await wajibIzin("iuran.bayar");
   if ("respons" in hasil) return hasil.respons;
 
   let data: { warga_id?: unknown; bulan_mulai?: unknown; tahun_mulai?: unknown; jumlah_bulan?: unknown };

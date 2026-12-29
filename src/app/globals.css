@@ -22,3 +22,34 @@ body {
   color: var(--teks);
   font-family: var(--font-sans);
 }
+
+/* Cetak surat: ukuran kertas A4 dengan margin standar surat */
+@page {
+  size: A4;
+  margin: 20mm 22mm;
+}
+
+@media print {
+  /* Hilangkan bayangan dan garis tepi dari layar agar tidak ikut tercetak */
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Surat mengisi lebar kertas A4 tanpa sisa di kanan */
+  article {
+    border: 0 !important;
+    outline: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+}

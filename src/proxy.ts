@@ -15,5 +15,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/beranda/:path*", "/warga/:path*", "/iuran/:path*", "/surat/:path*", "/pengaturan/:path*"],
+  matcher: ["/beranda/:path*", "/warga/:path*", "/iuran/:path*", "/surat/:path*", "/pengaturan/:path*", "/riwayat/:path*", "/cetak/:path*"],
 };

@@ -1,3 +1,4 @@
+import { wajibIzin } from "@/lib/izin";
 // GET /api/pengaturan: lihat pengaturan surat (admin dan ketua RT)
 // PUT /api/pengaturan: ubah penanda tangan dan format nomor satu jenis surat (admin dan ketua RT).
 //   Setiap perubahan dicatat di riwayat.
@@ -7,7 +8,7 @@ import { catatRiwayat } from "@/lib/riwayat";
 import { cekPengaturan, NAMA_JENIS_SURAT } from "@/lib/validasi-pengaturan";
 
 export async function GET() {
-  const hasil = await wajibLogin(["admin", "ketua_rt"]);
+  const hasil = await wajibIzin("pengaturan.lihat");
   if ("respons" in hasil) return hasil.respons;
 
   const daftar = getDb()
@@ -23,7 +24,7 @@ export async function PUT(request: Request) {
   const salah = pastikanJson(request);
   if (salah) return salah;
 
-  const hasil = await wajibLogin(["admin", "ketua_rt"]);
+  const hasil = await wajibIzin("pengaturan.ubah");
   if ("respons" in hasil) return hasil.respons;
 
   let data: { jenis_surat?: unknown; penanda_tangan?: unknown; format_nomor?: unknown };

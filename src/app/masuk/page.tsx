@@ -27,7 +27,8 @@ export default function HalamanMasuk() {
       setPesan(data.pesan ?? "Gagal masuk.");
       return;
     }
-    router.push("/beranda");
+    const sukses = await respons.json();
+    router.push(sukses.pengguna?.perlu_ganti_password ? "/ganti-password" : "/beranda");
     router.refresh();
   }
 

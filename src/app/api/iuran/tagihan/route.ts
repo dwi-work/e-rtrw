@@ -1,3 +1,4 @@
+import { wajibIzin } from "@/lib/izin";
 // GET /api/iuran/tagihan?bulan=&tahun=&hanya_belum=1
 //   Daftar tagihan iuran per bulan dan status bayar. Warga berstatus "pindah" tidak ditagih.
 // PUT /api/iuran/tagihan
@@ -9,7 +10,7 @@ import { catatRiwayat } from "@/lib/riwayat";
 import { cekBulanTahun, cekNominal } from "@/lib/validasi-iuran";
 
 export async function GET(request: Request) {
-  const hasil = await wajibLogin();
+  const hasil = await wajibIzin("iuran.lihat");
   if ("respons" in hasil) return hasil.respons;
 
   const url = new URL(request.url);
@@ -68,7 +69,7 @@ export async function PUT(request: Request) {
   const salah = pastikanJson(request);
   if (salah) return salah;
 
-  const hasil = await wajibLogin(["admin", "ketua_rt"]);
+  const hasil = await wajibIzin("iuran.nominal");
   if ("respons" in hasil) return hasil.respons;
 
   let data: { warga_id?: unknown; bulan?: unknown; tahun?: unknown; nominal?: unknown };

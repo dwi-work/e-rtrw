@@ -20,6 +20,7 @@ export type Pengguna = {
   username: string;
   peran: Peran;
   nama: string;
+  perlu_ganti_password: boolean;
 };
 
 function hashToken(token: string) {
@@ -43,18 +44,18 @@ export function cariPenggunaDariToken(token: string | undefined): Pengguna | nul
   const id = hashToken(token);
   const baris = db
     .prepare(
-      `SELECT p.id, p.username, p.peran, p.nama, s.kedaluwarsa
+      `SELECT p.id, p.username, p.peran, p.nama, p.perlu_ganti_password, s.kedaluwarsa
        FROM sesi s JOIN pengguna p ON p.id = s.pengguna_id
        WHERE s.id = ?`
     )
-    .get(id) as (Pengguna & { kedaluwarsa: string }) | undefined;
+    .get(id) as (Omit<Pengguna, "perlu_ganti_password"> & { kedaluwarsa: string; perlu_ganti_password: number }) | undefined;
 
   if (!baris) return null;
   if (new Date(baris.kedaluwarsa) < new Date()) {
     db.prepare("DELETE FROM sesi WHERE id = ?").run(id);
     return null;
   }
-  return { id: baris.id, username: baris.username, peran: baris.peran, nama: baris.nama };
+  return { id: baris.id, username: baris.username, peran: baris.peran, nama: baris.nama, perlu_ganti_password: Number(baris.perlu_ganti_password) === 1 };
 }
 
 // Menghapus sesi (dipakai saat logout)
