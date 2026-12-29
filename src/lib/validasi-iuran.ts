@@ -17,3 +17,20 @@ export function cekNominal(mentah: unknown): { nilai: number | null; pesan: stri
   if (angka < 0) return { nilai: null, pesan: "Nominal tidak boleh negatif." };
   return { nilai: angka, pesan: null };
 }
+
+export const NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+// Daftar bulan berurutan mulai dari bulan dan tahun tertentu, misalnya Nov 2026 + 3 = Nov, Des, Jan
+export function daftarBulan(bulanMulai: number, tahunMulai: number, jumlah: number) {
+  const hasil: { bulan: number; tahun: number }[] = [];
+  for (let i = 0; i < jumlah; i++) {
+    const indeks = bulanMulai - 1 + i;
+    hasil.push({ bulan: (indeks % 12) + 1, tahun: tahunMulai + Math.floor(indeks / 12) });
+  }
+  return hasil;
+}
+
+// Tanggal hari ini menurut zona waktu Indonesia (WIB), format YYYY-MM-DD
+export function tanggalHariIni(): string {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date());
+}
