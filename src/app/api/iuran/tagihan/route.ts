@@ -98,7 +98,7 @@ export async function PUT(request: Request) {
         `INSERT INTO tagihan_warga (warga_id, nominal, bulan, tahun) VALUES (?, ?, ?, ?)
          ON CONFLICT (warga_id, bulan, tahun) DO UPDATE SET nominal = excluded.nominal`
       ).run(wargaId, nominal.nilai, periode.bulan, periode.tahun);
-      catatRiwayat(hasil.pengguna.id, `Mengubah nominal iuran ${warga.nama} menjadi Rp${nominal.nilai} (${periode.bulan}/${periode.tahun})`, "tagihan_warga");
+      catatRiwayat(hasil.pengguna.id, `Mengubah nominal iuran ${warga.nama} menjadi Rp${nominal.nilai.toLocaleString("id-ID")} (${periode.bulan}/${periode.tahun})`, "tagihan_warga");
     }
     db.exec("COMMIT");
   } catch (error) {
