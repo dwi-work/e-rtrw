@@ -1,20 +1,29 @@
 "use client";
 
-// Manajemen akun pengurus (admin): tambah akun, ubah peran, dan reset password.
+// Manajemen akun (admin): daftar akun dalam tabel, tambah akun lewat modal, dan edit akun lewat modal.
 import { useEffect, useState } from "react";
-import { UserPlus, KeyRound } from "lucide-react";
+import { KeyRound, Pencil, UserPlus } from "lucide-react";
+import Modal from "@/components/modal";
 import { GAYA_INPUT, GAYA_KETERANGAN, GAYA_LABEL, GAYA_TOMBOL_SEKUNDER, GAYA_TOMBOL_UTAMA } from "@/lib/gaya";
 
 type Akun = { id: number; username: string; nama: string; peran: string; perlu_ganti_password: number };
 
-const NAMA_PERAN: Record<string, string> = { admin: "Ketua RW (Admin)", ketua_rt: "Ketua RT", sekretaris: "Sekretaris", bendahara: "Bendahara" };
+const NAMA_PERAN: Record<string, string> = { admin: "Developer", ketua_rt: "Ketua RT", sekretaris: "Sekretaris", bendahara: "Bendahara" };
+const FORM_KOSONG = { username: "", nama: "", peran: "sekretaris", password: "" };
 
 export default function PenggunaManajemen() {
   const [daftar, setDaftar] = useState<Akun[]>([]);
   const [pesan, setPesan] = useState<string | null>(null);
   const [pesanError, setPesanError] = useState<string | null>(null);
-  const [sementara, setSementara] = useState<{ nama: string; password: string } | null>(null);
-  const [form, setForm] = useState({ username: "", nama: "", peran: "sekretaris", password: "" });
+
+  const [tambahTerbuka, setTambahTerbuka] = useState(false);
+  const [formTambah, setFormTambah] = useState(FORM_KOSONG);
+  const [pesanTambah, setPesanTambah] = useState<string | null>(null);
+
+  const [editDengan, setEditDengan] = useState<Akun | null>(null);
+  const [formEdit, setFormEdit] = useState({ nama: "", peran: "" });
+  const [pesanEdit, setPesanEdit] = useState<string | null>(null);
+  const [sementara, setSementara] = useState<string | null>(null);
 
   function muatUlang() {
     fetch("/api/pengguna").then(async (r) => {
@@ -28,100 +37,172 @@ export default function PenggunaManajemen() {
 
   async function tambah(e: React.FormEvent) {
     e.preventDefault();
-    setPesan(null);
-    setPesanError(null);
+    setPesanTambah(null);
     const respons = await fetch("/api/pengguna", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
+      body: JSON.stringify(formTambah),
     });
     const d = await respons.json();
-    if (!respons.ok) return setPesanError(d.pesan ?? "Gagal membuat akun.");
-    setPesan(`Akun ${form.username} dibuat. Pengguna wajib mengganti password saat pertama masuk.`);
-    setForm({ username: "", nama: "", peran: "sekretaris", password: "" });
+    if (!respons.ok) return setPesanTambah(d.pesan ?? "Gagal membuat akun.");
+    setTambahTerbuka(false);
+    setFormTambah(FORM_KOSONG);
+    setPesan(`Akun ${formTambah.username} dibuat. Pengguna wajib mengganti password saat pertama masuk.`);
     muatUlang();
   }
 
-  async function ubahPeran(akun: Akun, peran: string) {
-    setPesan(null);
-    setPesanError(null);
-    const respons = await fetch(`/api/pengguna/${akun.id}`, {
+  function bukaEdit(a: Akun) {
+    setPesanEdit(null);
+    setSementara(null);
+    setFormEdit({ nama: a.nama, peran: a.peran });
+    setEditDengan(a);
+  }
+
+  async function simpanEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editDengan) return;
+    setPesanEdit(null);
+    const respons = await fetch(`/api/pengguna/${editDengan.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ peran }),
+      body: JSON.stringify(formEdit),
     });
     const d = await respons.json();
-    if (!respons.ok) return setPesanError(d.pesan ?? "Gagal mengubah peran.");
-    setPesan(`Peran ${akun.nama} diperbarui.`);
+    if (!respons.ok) return setPesanEdit(d.pesan ?? "Gagal menyimpan perubahan.");
+    setEditDengan(null);
+    setPesan("Data akun berhasil diperbarui.");
     muatUlang();
   }
 
-  async function resetPassword(akun: Akun) {
-    if (!window.confirm(`Buat password sementara untuk ${akun.nama}? Sesi masuknya akan dihentikan.`)) return;
-    setPesan(null);
-    setPesanError(null);
-    const respons = await fetch(`/api/pengguna/${akun.id}/reset-password`, { method: "POST" });
+  async function resetPassword() {
+    if (!editDengan) return;
+    if (!window.confirm(`Buat password sementara untuk ${editDengan.nama}? Sesi masuknya akan dihentikan.`)) return;
+    setPesanEdit(null);
+    const respons = await fetch(`/api/pengguna/${editDengan.id}/reset-password`, { method: "POST" });
     const d = await respons.json();
-    if (!respons.ok) return setPesanError(d.pesan ?? "Gagal membuat password sementara.");
-    setSementara({ nama: akun.nama, password: d.password_sementara });
+    if (!respons.ok) return setPesanEdit(d.pesan ?? "Gagal membuat password sementara.");
+    setSementara(d.password_sementara);
     muatUlang();
   }
 
   return (
-    <div className="space-y-6">
-      <form onSubmit={tambah} className="space-y-4 rounded-xl bg-kartu p-4 shadow-sm md:p-6">
-        <h2 className="flex items-center gap-2 font-semibold"><UserPlus className="h-4 w-4" /> Tambah akun</h2>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="flex flex-col gap-1">
-            <label htmlFor="u-username" className={GAYA_LABEL}>Username</label>
-            <input id="u-username" className={GAYA_INPUT} value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} placeholder="contoh: sekretaris2" required />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="u-nama" className={GAYA_LABEL}>Nama lengkap</label>
-            <input id="u-nama" className={GAYA_INPUT} value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} required />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="u-peran" className={GAYA_LABEL}>Peran</label>
-            <select id="u-peran" className={GAYA_INPUT} value={form.peran} onChange={(e) => setForm({ ...form, peran: e.target.value })}>
-              {Object.entries(NAMA_PERAN).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="u-password" className={GAYA_LABEL}>Password awal (minimal 8)</label>
-            <input id="u-password" type="password" className={GAYA_INPUT} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} minLength={8} required />
-          </div>
+    <div className="space-y-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="font-semibold">Daftar akun</h2>
+          <p className={GAYA_KETERANGAN}>Kelola akun pengurus dan peran masing-masing.</p>
         </div>
-        <button type="submit" className={GAYA_TOMBOL_UTAMA}>Buat akun</button>
-      </form>
+        <button onClick={() => { setPesanTambah(null); setTambahTerbuka(true); }} className={`shrink-0 ${GAYA_TOMBOL_UTAMA}`}>
+          <UserPlus className="h-4 w-4" /> Tambah akun
+        </button>
+      </div>
 
       {pesan && <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">{pesan}</p>}
       {pesanError && <p role="alert" className="text-sm text-red-700">{pesanError}</p>}
 
-      {sementara && (
-        <div role="alert" className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm">
-          <p className="font-semibold">Password sementara untuk {sementara.nama}:</p>
-          <p className="font-mono text-base">{sementara.password}</p>
-          <p className={GAYA_KETERANGAN}>Catat sekarang dan berikan kepada yang bersangkutan. Password ini tidak akan ditampilkan lagi.</p>
-          <button onClick={() => setSementara(null)} className={GAYA_TOMBOL_SEKUNDER}>Sudah dicatat</button>
-        </div>
-      )}
-
-      <div className="divide-y divide-teks/10 overflow-hidden rounded-xl bg-kartu shadow-sm">
-        {daftar.map((a) => (
-          <div key={a.id} className="grid gap-3 p-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_auto] md:items-center">
-            <div>
-              <p className="font-medium">{a.nama}</p>
-              <p className={GAYA_KETERANGAN}>@{a.username}{Number(a.perlu_ganti_password) === 1 && " · wajib ganti password"}</p>
-            </div>
-            <select aria-label={`Peran ${a.nama}`} className={GAYA_INPUT} value={a.peran} onChange={(e) => ubahPeran(a, e.target.value)}>
-              {Object.entries(NAMA_PERAN).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
-            <button onClick={() => resetPassword(a)} className={`${GAYA_TOMBOL_SEKUNDER} gap-1`}>
-              <KeyRound className="h-3.5 w-3.5" /> Reset password
-            </button>
-          </div>
-        ))}
+      <div className="overflow-x-auto rounded-xl bg-kartu shadow-sm">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-teks/10 text-teks/70">
+            <tr>
+              <th className="px-4 py-3 font-medium">Nama</th>
+              <th className="px-4 py-3 font-medium">Username</th>
+              <th className="px-4 py-3 font-medium">Peran</th>
+              <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3" />
+            </tr>
+          </thead>
+          <tbody>
+            {daftar.map((a) => (
+              <tr key={a.id} className="border-b border-teks/5 last:border-0">
+                <td className="px-4 py-3 font-medium">{a.nama}</td>
+                <td className="px-4 py-3">{a.username}</td>
+                <td className="px-4 py-3">{NAMA_PERAN[a.peran] ?? a.peran}</td>
+                <td className="px-4 py-3">
+                  {Number(a.perlu_ganti_password) === 1 ? (
+                    <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">Wajib ganti password</span>
+                  ) : (
+                    <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-800">Aktif</span>
+                  )}
+                </td>
+                <td className="px-4 py-3 text-right">
+                  <button onClick={() => bukaEdit(a)} className="inline-flex items-center gap-1 text-aksen hover:underline">
+                    <Pencil className="h-3.5 w-3.5" /> Edit
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
+
+      {/* Modal tambah akun */}
+      <Modal judul="Tambah akun" terbuka={tambahTerbuka} onTutup={() => setTambahTerbuka(false)}>
+        <form onSubmit={tambah} className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="flex flex-col gap-1">
+              <label htmlFor="t-username" className={GAYA_LABEL}>Username</label>
+              <input id="t-username" className={GAYA_INPUT} value={formTambah.username} onChange={(e) => setFormTambah({ ...formTambah, username: e.target.value })} placeholder="contoh: sekretaris2" required />
+              <p className="text-xs text-teks/60">Huruf kecil, angka, atau garis bawah. 3 sampai 30 karakter.</p>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="t-nama" className={GAYA_LABEL}>Nama lengkap</label>
+              <input id="t-nama" className={GAYA_INPUT} value={formTambah.nama} onChange={(e) => setFormTambah({ ...formTambah, nama: e.target.value })} required />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="t-peran" className={GAYA_LABEL}>Peran</label>
+              <select id="t-peran" className={GAYA_INPUT} value={formTambah.peran} onChange={(e) => setFormTambah({ ...formTambah, peran: e.target.value })}>
+                {Object.entries(NAMA_PERAN).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="t-password" className={GAYA_LABEL}>Password awal (minimal 8)</label>
+              <input id="t-password" type="password" className={GAYA_INPUT} value={formTambah.password} onChange={(e) => setFormTambah({ ...formTambah, password: e.target.value })} minLength={8} required />
+            </div>
+          </div>
+          {pesanTambah && <p role="alert" className="text-sm text-red-700">{pesanTambah}</p>}
+          <div className="flex gap-2">
+            <button type="submit" className={GAYA_TOMBOL_UTAMA}>Buat akun</button>
+            <button type="button" onClick={() => setTambahTerbuka(false)} className={GAYA_TOMBOL_SEKUNDER}>Batal</button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal edit akun */}
+      <Modal judul={`Edit akun: ${editDengan?.username ?? ""}`} terbuka={editDengan !== null} onTutup={() => setEditDengan(null)}>
+        <form onSubmit={simpanEdit} className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="flex flex-col gap-1">
+              <label htmlFor="e-nama" className={GAYA_LABEL}>Nama lengkap</label>
+              <input id="e-nama" className={GAYA_INPUT} value={formEdit.nama} onChange={(e) => setFormEdit({ ...formEdit, nama: e.target.value })} required />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="e-peran" className={GAYA_LABEL}>Peran</label>
+              <select id="e-peran" className={GAYA_INPUT} value={formEdit.peran} onChange={(e) => setFormEdit({ ...formEdit, peran: e.target.value })}>
+                {Object.entries(NAMA_PERAN).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </div>
+          </div>
+          {pesanEdit && <p role="alert" className="text-sm text-red-700">{pesanEdit}</p>}
+          <div className="flex gap-2">
+            <button type="submit" className={GAYA_TOMBOL_UTAMA}>Simpan</button>
+            <button type="button" onClick={() => setEditDengan(null)} className={GAYA_TOMBOL_SEKUNDER}>Batal</button>
+          </div>
+
+          <div className="space-y-2 border-t border-teks/10 pt-4">
+            <p className="text-sm font-medium">Password</p>
+            <button type="button" onClick={resetPassword} className={`${GAYA_TOMBOL_SEKUNDER} gap-1`}>
+              <KeyRound className="h-3.5 w-3.5" /> Reset password sementara
+            </button>
+            {sementara && (
+              <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm">
+                <p className="font-semibold">Password sementara:</p>
+                <p className="font-mono text-base">{sementara}</p>
+                <p className={GAYA_KETERANGAN}>Catat sekarang dan berikan kepada yang bersangkutan. Password ini tidak akan ditampilkan lagi.</p>
+              </div>
+            )}
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

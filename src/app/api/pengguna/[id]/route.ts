@@ -5,7 +5,7 @@ import { wajibIzin } from "@/lib/izin";
 import { catatRiwayat } from "@/lib/riwayat";
 
 const PERAN_BOLEH = ["admin", "ketua_rt", "sekretaris", "bendahara"];
-const NAMA_PERAN_SINGKAT: Record<string, string> = { admin: "Ketua RW (Admin)", ketua_rt: "Ketua RT", sekretaris: "Sekretaris", bendahara: "Bendahara" };
+const NAMA_PERAN_SINGKAT: Record<string, string> = { admin: "Developer", ketua_rt: "Ketua RT", sekretaris: "Sekretaris", bendahara: "Bendahara" };
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const salah = pastikanJson(request);

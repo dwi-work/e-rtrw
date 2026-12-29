@@ -8,7 +8,7 @@ import { catatRiwayat } from "@/lib/riwayat";
 import { MIN_PASSWORD } from "@/lib/password";
 
 const PERAN_BOLEH = ["admin", "ketua_rt", "sekretaris", "bendahara"];
-const NAMA_PERAN_SINGKAT: Record<string, string> = { admin: "Ketua RW (Admin)", ketua_rt: "Ketua RT", sekretaris: "Sekretaris", bendahara: "Bendahara" };
+const NAMA_PERAN_SINGKAT: Record<string, string> = { admin: "Developer", ketua_rt: "Ketua RT", sekretaris: "Sekretaris", bendahara: "Bendahara" };
 
 export async function GET() {
   const hasil = await wajibIzin("pengguna.kelola");

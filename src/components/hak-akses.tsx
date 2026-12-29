@@ -1,6 +1,7 @@
 "use client";
 
-// Matriks hak akses per peran (admin). Gaya seperti tabel "Role permissions".
+// Matriks hak akses per peran (admin). Satu tabel untuk semua grup, dengan lebar kolom tetap
+// supaya setiap checklist sejajar.
 import { useEffect, useState } from "react";
 import { GAYA_KETERANGAN, GAYA_TOMBOL_UTAMA } from "@/lib/gaya";
 
@@ -58,52 +59,57 @@ export default function HakAkses() {
   if (pesanError && !data) return <p role="alert" className="text-sm text-red-700">{pesanError}</p>;
   if (!data) return <p className="text-sm text-teks/70">Memuat...</p>;
 
-  // Kelompokkan izin per grup, tanpa izin yang hanya untuk admin
   const grupList = [...new Set(data.izin.filter((i) => i.bisaDiatur).map((i) => i.grup))];
+  const kolomPeran = data.peran;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
         <h2 className="font-semibold">Hak akses peran</h2>
-        <p className={GAYA_KETERANGAN}>Atur apa saja yang boleh dilakukan tiap peran. Admin (Ketua RW) selalu memiliki semua izin.</p>
+        <p className={GAYA_KETERANGAN}>Atur apa saja yang boleh dilakukan tiap peran. Developer selalu memiliki semua izin.</p>
       </div>
 
-      {grupList.map((grup) => (
-        <div key={grup} className="overflow-x-auto rounded-xl border border-teks/10 bg-kartu">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-teks/10">
-              <tr>
-                <th className="px-4 py-3 font-semibold">{grup}</th>
-                <th className="px-4 py-3 text-center font-medium">Admin</th>
-                {data.peran.map((p) => (
-                  <th key={p} className="px-4 py-3 text-center font-medium">{NAMA_KOLOM[p] ?? p}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {data.izin.filter((i) => i.bisaDiatur && i.grup === grup).map((i) => (
-                <tr key={i.kunci} className="border-b border-teks/5 last:border-0">
-                  <td className="px-4 py-3">{i.nama}</td>
-                  <td className="px-4 py-3 text-center">
-                    <input type="checkbox" checked disabled aria-label={`Admin: ${i.nama}`} className="h-4 w-4 accent-aksen" />
-                  </td>
-                  {data.peran.map((p) => (
-                    <td key={p} className="px-4 py-3 text-center">
-                      <input
-                        type="checkbox"
-                        checked={matriks[p]?.has(i.kunci) ?? false}
-                        onChange={() => centang(p, i.kunci)}
-                        aria-label={`${NAMA_KOLOM[p] ?? p}: ${i.nama}`}
-                        className="h-4 w-4 accent-aksen"
-                      />
-                    </td>
-                  ))}
-                </tr>
+      <div className="overflow-x-auto rounded-xl bg-kartu shadow-sm">
+        <table className="w-full table-fixed text-sm">
+          <colgroup>
+            <col className="w-[40%]" />
+            <col className="w-[15%]" />
+            {kolomPeran.map((p) => <col key={p} className="w-[15%]" />)}
+          </colgroup>
+          <thead className="border-b border-teks/10 text-teks/70">
+            <tr>
+              <th className="px-4 py-3 text-left font-medium">Izin</th>
+              <th className="px-2 py-3 text-center font-medium">Developer</th>
+              {kolomPeran.map((p) => (
+                <th key={p} className="px-2 py-3 text-center font-medium">{NAMA_KOLOM[p] ?? p}</th>
               ))}
-            </tbody>
-          </table>
-        </div>
-      ))}
+            </tr>
+          </thead>
+          <tbody>
+            {grupList.map((grup) => (
+              <FragmenGrup key={grup} grup={grup}>
+                {data.izin.filter((i) => i.bisaDiatur && i.grup === grup).map((i) => (
+                  <tr key={i.kunci} className="border-b border-teks/5 last:border-0">
+                    <td className="px-4 py-3">{i.nama}</td>
+                    <td className="px-2 py-3 text-center">
+                      <KotakCentang checked disabled label={`Developer: ${i.nama}`} />
+                    </td>
+                    {kolomPeran.map((p) => (
+                      <td key={p} className="px-2 py-3 text-center">
+                        <KotakCentang
+                          checked={matriks[p]?.has(i.kunci) ?? false}
+                          onChange={() => centang(p, i.kunci)}
+                          label={`${NAMA_KOLOM[p] ?? p}: ${i.nama}`}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </FragmenGrup>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       {pesan && <p role="status" className="text-sm text-green-800">{pesan}</p>}
       {pesanError && <p role="alert" className="text-sm text-red-700">{pesanError}</p>}
@@ -112,5 +118,31 @@ export default function HakAkses() {
         {sedangKirim ? "Menyimpan..." : "Simpan hak akses"}
       </button>
     </div>
+  );
+}
+
+// Baris judul grup di dalam tabel yang sama
+function FragmenGrup({ grup, children }: { grup: string; children: React.ReactNode }) {
+  return (
+    <>
+      <tr className="bg-latar">
+        <td colSpan={6} className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-teks/70">{grup}</td>
+      </tr>
+      {children}
+    </>
+  );
+}
+
+// Kotak centang yang ukurannya sama di semua kolom
+function KotakCentang({ checked, disabled, onChange, label }: { checked: boolean; disabled?: boolean; onChange?: () => void; label: string }) {
+  return (
+    <input
+      type="checkbox"
+      checked={checked}
+      disabled={disabled}
+      onChange={onChange}
+      aria-label={label}
+      className="mx-auto block h-4 w-4 accent-aksen disabled:opacity-60"
+    />
   );
 }

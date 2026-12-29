@@ -17,7 +17,7 @@ export const DAFTAR_MENU: ItemMenu[] = [
 
 // Nama peran yang ditampilkan ke pengguna
 export const NAMA_PERAN: Record<string, string> = {
-  admin: "Ketua RW (Admin)",
+  admin: "Developer",
   ketua_rt: "Ketua RT",
   sekretaris: "Sekretaris",
   bendahara: "Bendahara",

@@ -109,7 +109,7 @@ CREATE TABLE IF NOT EXISTS riwayat_perubahan (
 // Akun contoh (PRD bagian 8).
 // Password ini hanya untuk tahap pengecekan dan wajib diganti.
 const AKUN_CONTOH = [
-  { username: "admin", password: "1234", peran: "admin", nama: "Ketua RW (Admin)" },
+  { username: "admin", password: "1234", peran: "admin", nama: "Developer" },
   { username: "ketua_rt", password: "ketuart2026", peran: "ketua_rt", nama: "Ketua RT 03" },
   { username: "sekretaris", password: "sekretaris2026", peran: "sekretaris", nama: "Sekretaris RT" },
   { username: "bendahara", password: "bendahara2026", peran: "bendahara", nama: "Bendahara RT" },
