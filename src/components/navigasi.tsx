@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Home, Users, Wallet, FileText, Settings, Menu, X, LogOut } from "lucide-react";
+import { Home, Users, Wallet, FileText, Settings, History, Menu, X, LogOut } from "lucide-react";
 import { DAFTAR_MENU, type ItemMenu } from "@/lib/menu";
 import type { Peran } from "@/lib/auth";
 
@@ -13,6 +13,7 @@ const IKON: Record<ItemMenu["ikon"], React.ComponentType<{ className?: string }>
   warga: Users,
   iuran: Wallet,
   surat: FileText,
+  riwayat: History,
   pengaturan: Settings,
 };
 

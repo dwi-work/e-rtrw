@@ -5,7 +5,7 @@ import type { Peran } from "@/lib/auth";
 export type ItemMenu = {
   label: string;
   href: string;
-  ikon: "beranda" | "warga" | "iuran" | "surat" | "pengaturan";
+  ikon: "beranda" | "warga" | "iuran" | "surat" | "riwayat" | "pengaturan";
   peranBoleh: Peran[];
 };
 
@@ -14,6 +14,7 @@ export const DAFTAR_MENU: ItemMenu[] = [
   { label: "Data Warga", href: "/warga", ikon: "warga", peranBoleh: ["admin", "ketua_rt", "sekretaris", "bendahara"] },
   { label: "Iuran", href: "/iuran", ikon: "iuran", peranBoleh: ["admin", "ketua_rt", "sekretaris", "bendahara"] },
   { label: "Surat", href: "/surat", ikon: "surat", peranBoleh: ["admin", "ketua_rt", "sekretaris"] },
+  { label: "Riwayat", href: "/riwayat", ikon: "riwayat", peranBoleh: ["admin", "ketua_rt"] },
   { label: "Pengaturan", href: "/pengaturan", ikon: "pengaturan", peranBoleh: ["admin", "ketua_rt"] },
 ];
 

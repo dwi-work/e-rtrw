@@ -1,8 +1,9 @@
 // GET /api/warga?q=...: daftar warga, bisa dicari berdasarkan nama, blok/nomor rumah, atau nomor KK.
-// POST /api/warga: tambah warga (sekretaris, ketua RT, dan admin).
+// POST /api/warga: tambah warga (sekretaris, ketua RT, dan admin). Setiap tambah dicatat di riwayat.
 import { getDb } from "@/lib/database";
 import { jawabanError, pastikanJson, wajibLogin } from "@/lib/auth";
 import { cekDataWarga, rapikanDataWarga } from "@/lib/validasi-warga";
+import { catatRiwayat } from "@/lib/riwayat";
 
 // Mengubah karakter khusus LIKE (%, _, \) menjadi karakter biasa
 function escapeLike(teks: string) {
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(data.nama, data.blok_rumah, data.nomor_kk, data.nik, data.nomor_hp, data.status_tinggal, data.tanggal_lahir, data.jenis_kelamin);
+    catatRiwayat(hasil.pengguna.id, `Menambah data warga: ${data.nama}`, "warga");
     db.exec("COMMIT");
     return Response.json({ pesan: "Data warga berhasil ditambahkan.", id: Number(hasilSimpan.lastInsertRowid) }, { status: 201 });
   } catch (error) {

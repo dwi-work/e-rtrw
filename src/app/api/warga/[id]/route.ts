@@ -1,7 +1,8 @@
-// PUT /api/warga/[id]: ubah data warga (sekretaris, ketua RT, dan admin)
+// PUT /api/warga/[id]: ubah data warga (sekretaris, ketua RT, dan admin). Setiap ubah dicatat di riwayat.
 import { getDb } from "@/lib/database";
 import { jawabanError, pastikanJson, wajibLogin } from "@/lib/auth";
 import { cekDataWarga, rapikanDataWarga } from "@/lib/validasi-warga";
+import { catatRiwayat } from "@/lib/riwayat";
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const salah = pastikanJson(request);
@@ -29,11 +30,19 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   const pesan = cekDataWarga(data);
   if (pesan) return jawabanError(400, pesan);
 
-  db.prepare(
-    `UPDATE warga SET nama = ?, blok_rumah = ?, nomor_kk = ?, nik = ?, nomor_hp = ?,
-       status_tinggal = ?, tanggal_lahir = ?, jenis_kelamin = ?
-     WHERE id = ?`
-  ).run(data.nama, data.blok_rumah, data.nomor_kk, data.nik, data.nomor_hp, data.status_tinggal, data.tanggal_lahir, data.jenis_kelamin, idAngka);
+  db.exec("BEGIN");
+  try {
+    db.prepare(
+      `UPDATE warga SET nama = ?, blok_rumah = ?, nomor_kk = ?, nik = ?, nomor_hp = ?,
+         status_tinggal = ?, tanggal_lahir = ?, jenis_kelamin = ?
+       WHERE id = ?`
+    ).run(data.nama, data.blok_rumah, data.nomor_kk, data.nik, data.nomor_hp, data.status_tinggal, data.tanggal_lahir, data.jenis_kelamin, idAngka);
+    catatRiwayat(hasil.pengguna.id, `Mengubah data warga: ${data.nama}`, "warga");
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
 
   return Response.json({ pesan: "Data warga berhasil diperbarui." });
 }
