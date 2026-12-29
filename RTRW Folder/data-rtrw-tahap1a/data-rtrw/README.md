@@ -1,0 +1,15 @@
+# Data RT/RW
+
+Aplikasi pencatatan data warga, iuran bulanan, dan surat pengantar untuk pengurus RT/RW.
+
+## Cara menjalankan (untuk pemula)
+
+1. Pasang **Node.js** versi terbaru dari https://nodejs.org.
+2. Buka terminal di folder project ini.
+3. Jalankan `npm install` (sekali saja).
+4. Jalankan `npm run dev`.
+5. Buka `http://localhost:3000` di browser.
+
+Untuk membuat versi siap pakai, jalankan `npm run build`, lalu `npm start`.
+
+Database dan data contoh dibuat otomatis di folder `data/` saat pertama kali dijalankan. Folder ini tidak ikut diunggah ke GitHub.
