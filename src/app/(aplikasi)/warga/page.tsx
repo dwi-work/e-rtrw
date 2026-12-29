@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Search, Plus, Pencil } from "lucide-react";
 import FormWarga, { type WargaForm } from "@/components/form-warga";
 import Modal from "@/components/modal";
+import { GAYA_HALAMAN, GAYA_JUDUL, GAYA_KETERANGAN, GAYA_TOMBOL_UTAMA } from "@/lib/gaya";
 
 type Warga = WargaForm & { id: number };
 
@@ -53,16 +54,16 @@ export default function HalamanWarga() {
   }
 
   return (
-    <main className="space-y-4 p-4 md:p-6">
+    <main className={GAYA_HALAMAN}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-teks">Data Warga</h1>
-          <p className="text-sm text-teks/70">Cari berdasarkan nama, blok/nomor rumah, atau nomor KK.</p>
+          <h1 className={GAYA_JUDUL}>Data Warga</h1>
+          <p className={GAYA_KETERANGAN}>Cari berdasarkan nama, blok/nomor rumah, atau nomor KK.</p>
         </div>
         {bolehUbah && !formAktif && (
           <button
             onClick={() => { setNotifikasi(null); setFormAktif({ mode: "tambah" }); }}
-            className="flex shrink-0 items-center gap-1 rounded-md bg-aksen px-3 py-2 text-sm font-medium text-white"
+            className={`shrink-0 `}
           >
             <Plus className="h-4 w-4" /> Tambah
           </button>
@@ -95,7 +96,7 @@ export default function HalamanWarga() {
           onChange={(e) => setQ(e.target.value)}
           placeholder="Cari warga..."
           aria-label="Cari warga"
-          className="w-full rounded-md border border-teks/20 bg-kartu py-2 pl-9 pr-3"
+          className="h-10 w-full rounded-md border border-teks/20 bg-kartu pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-aksen/40"
         />
       </div>
 

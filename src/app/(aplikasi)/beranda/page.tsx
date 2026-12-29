@@ -18,7 +18,7 @@ async function KontenBeranda() {
   const peringatanPasswordAwal = passwordAwalMasihDipakai(pengguna.id);
 
   return (
-    <main className="space-y-4 p-6">
+    <main className="space-y-4 p-4 md:p-6">
       <h1 className="text-xl font-bold text-teks">Beranda</h1>
 
       {peringatanPasswordAwal && (

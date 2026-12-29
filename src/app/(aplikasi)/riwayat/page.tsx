@@ -2,6 +2,7 @@
 
 // Halaman riwayat perubahan: siapa mengubah apa dan kapan (hanya admin dan ketua RT).
 import { useEffect, useState } from "react";
+import { GAYA_HALAMAN, GAYA_JUDUL, GAYA_KETERANGAN } from "@/lib/gaya";
 
 type Baris = { id: number; waktu: string; aksi: string; tabel: string; pengguna: string };
 
@@ -26,10 +27,10 @@ export default function HalamanRiwayat() {
   }
 
   return (
-    <main className="space-y-4 p-4 md:p-6">
+    <main className={GAYA_HALAMAN}>
       <div>
-        <h1 className="text-xl font-bold text-teks">Riwayat Perubahan</h1>
-        <p className="text-sm text-teks/70">Setiap tambah dan ubah data tercatat di sini, yang terbaru di atas.</p>
+        <h1 className={GAYA_JUDUL}>Riwayat Perubahan</h1>
+        <p className={GAYA_KETERANGAN}>Setiap tambah dan ubah data tercatat di sini, yang terbaru di atas.</p>
       </div>
 
       {pesanError && <p role="alert" className="text-sm text-red-700">{pesanError}</p>}

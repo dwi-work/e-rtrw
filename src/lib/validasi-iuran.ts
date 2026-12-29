@@ -1,0 +1,19 @@
+// Aturan untuk tagihan iuran (Tahap 7)
+
+// Mengubah teks menjadi bulan (1-12) dan tahun, atau null kalau tidak valid
+export function cekBulanTahun(bulanMentah: unknown, tahunMentah: unknown): { bulan: number; tahun: number } | null {
+  const bulan = Number(bulanMentah);
+  const tahun = Number(tahunMentah);
+  if (!Number.isInteger(bulan) || bulan < 1 || bulan > 12) return null;
+  if (!Number.isInteger(tahun) || tahun < 2000 || tahun > 2100) return null;
+  return { bulan, tahun };
+}
+
+// Nominal iuran: kosong (null) berarti kembali ke nominal standar, selain itu harus angka >= 0
+export function cekNominal(mentah: unknown): { nilai: number | null; pesan: string | null } {
+  if (mentah === null || mentah === "" || mentah === undefined) return { nilai: null, pesan: null };
+  const angka = Number(mentah);
+  if (!Number.isInteger(angka)) return { nilai: null, pesan: "Nominal harus berupa angka bulat." };
+  if (angka < 0) return { nilai: null, pesan: "Nominal tidak boleh negatif." };
+  return { nilai: angka, pesan: null };
+}

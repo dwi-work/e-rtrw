@@ -17,7 +17,7 @@ async function KontenPengaturan() {
   const boleh = pengguna && (pengguna.peran === "admin" || pengguna.peran === "ketua_rt");
 
   return (
-    <main className="p-6">
+    <main className="space-y-4 p-4 md:p-6">
       <h1 className="text-xl font-bold text-teks">Pengaturan</h1>
       {boleh ? (
         <p className="mt-2 text-teks/70">Halaman ini akan diisi di Tahap 10.</p>
