@@ -1,11 +1,15 @@
 "use client";
 
-// Sidebar kiri di layar lebar, dan menu geser di layar kecil (HP).
-import { useState } from "react";
+// Sidebar kiri di layar lebar (bisa diciutkan jadi ikon saja), dan bar atas + menu geser di HP.
+// Bar atas di HP menciut saat digulir ke bawah dan muncul lagi saat digulir ke atas.
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Home, Users, Wallet, FileText, Settings, History, Menu, X, LogOut } from "lucide-react";
+import { Home, Users, Wallet, FileText, Settings, History, Menu, X, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { DAFTAR_MENU, type ItemMenu } from "@/lib/menu";
+import { useScrollArah } from "@/hooks/use-scroll-arah";
+
+const KUNCI_SIMPAN = "sidebar-ciut";
 
 const IKON: Record<ItemMenu["ikon"], React.ComponentType<{ className?: string }>> = {
   beranda: Home,
@@ -17,7 +21,7 @@ const IKON: Record<ItemMenu["ikon"], React.ComponentType<{ className?: string }>
 };
 
 // Isi menu yang sama dipakai di sidebar lebar dan menu geser
-function DaftarLink({ izin, onPilih }: { izin: string[]; onPilih?: () => void }) {
+function DaftarLink({ izin, ciut = false, onPilih }: { izin: string[]; ciut?: boolean; onPilih?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   const menuTampil = DAFTAR_MENU.filter((m) => m.izin === null || izin.includes(m.izin));
@@ -39,23 +43,29 @@ function DaftarLink({ izin, onPilih }: { izin: string[]; onPilih?: () => void })
               key={item.href}
               href={item.href}
               onClick={onPilih}
+              title={ciut ? item.label : undefined}
+              aria-label={item.label}
               aria-current={aktif ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                aktif ? "bg-aksen text-white" : "text-teks hover:bg-latar"
-              }`}
+              className={`flex items-center rounded-md py-2 text-sm font-medium transition-colors ${
+                ciut ? "justify-center px-0" : "gap-3 px-3"
+              } ${aktif ? "bg-aksen text-white" : "text-teks hover:bg-latar"}`}
             >
-              <Ikon className="h-4 w-4" />
-              {item.label}
+              <Ikon className="h-4 w-4 shrink-0" />
+              {!ciut && item.label}
             </Link>
           );
         })}
       </nav>
       <button
         onClick={keluar}
-        className="mt-auto flex items-center gap-3 rounded-md px-3 py-2 text-sm text-teks hover:bg-latar"
+        title={ciut ? "Keluar" : undefined}
+        aria-label="Keluar"
+        className={`mt-auto flex items-center rounded-md py-2 text-sm text-teks hover:bg-latar ${
+          ciut ? "justify-center px-0" : "gap-3 px-3"
+        }`}
       >
-        <LogOut className="h-4 w-4" />
-        Keluar
+        <LogOut className="h-4 w-4 shrink-0" />
+        {!ciut && "Keluar"}
       </button>
     </>
   );
@@ -63,20 +73,56 @@ function DaftarLink({ izin, onPilih }: { izin: string[]; onPilih?: () => void })
 
 export default function Navigasi({ izin, namaPeran }: { izin: string[]; namaPeran: string }) {
   const [terbuka, setTerbuka] = useState(false);
+  const [ciut, setCiut] = useState(false);
+  const { arah, digulir } = useScrollArah();
+
+  // Ingat pilihan collapse di browser ini
+  useEffect(() => {
+    setCiut(localStorage.getItem(KUNCI_SIMPAN) === "1");
+  }, []);
+
+  function gantiCiut() {
+    setCiut((c) => {
+      localStorage.setItem(KUNCI_SIMPAN, c ? "0" : "1");
+      return !c;
+    });
+  }
+
+  const kelasHeader = [
+    "sticky top-0 z-30 flex items-center justify-between border-b border-teks/10 bg-kartu px-4 transition-all duration-300 md:hidden print:hidden",
+    digulir ? "py-1.5 shadow-sm" : "py-3",
+    arah === "turun" && digulir ? "-translate-y-full" : "translate-y-0",
+  ].join(" ");
 
   return (
     <>
-      {/* Sidebar untuk layar lebar (tablet dan laptop) */}
-      <aside className="sticky top-0 hidden print:hidden h-screen w-60 shrink-0 flex-col gap-6 border-r border-teks/10 bg-kartu p-4 md:flex">
-        <div>
-          <p className="text-lg font-bold text-teks">Data RT/RW</p>
-          <p className="text-xs text-teks/60">{namaPeran}</p>
+      {/* Sidebar untuk layar lebar: header dengan tombol collapse, lalu menu */}
+      <aside
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col gap-6 border-r border-teks/10 bg-kartu p-3 transition-[width] duration-300 md:flex print:hidden ${
+          ciut ? "w-16" : "w-60"
+        }`}
+      >
+        <div className={`flex items-center ${ciut ? "justify-center" : "justify-between gap-2"}`}>
+          {!ciut && (
+            <div className="min-w-0 px-1">
+              <p className="truncate text-lg font-bold text-teks">Data RT/RW</p>
+              <p className="truncate text-xs text-teks/60">{namaPeran}</p>
+            </div>
+          )}
+          <button
+            onClick={gantiCiut}
+            aria-label={ciut ? "Buka sidebar" : "Ciutkan sidebar"}
+            title={ciut ? "Buka sidebar" : "Ciutkan sidebar"}
+            className="rounded-md p-2 text-teks hover:bg-latar"
+          >
+            {ciut ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
+          </button>
         </div>
-        <DaftarLink izin={izin} />
+        <DaftarLink izin={izin} ciut={ciut} />
       </aside>
 
       {/* Bar atas untuk layar kecil (HP) */}
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-teks/10 bg-kartu px-4 py-3 md:hidden print:hidden">
+      <div className={kelasHeader}>
         <p className="font-bold text-teks">Data RT/RW</p>
         <button
           onClick={() => setTerbuka(true)}

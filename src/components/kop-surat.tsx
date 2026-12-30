@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { GAYA_INPUT, GAYA_KETERANGAN, GAYA_LABEL, GAYA_TOMBOL_SEKUNDER, GAYA_TOMBOL_UTAMA } from "@/lib/gaya";
+import Akordeon from "@/components/akordeon";
 
 const BATAS_BYTE = 500 * 1024;
 const TIPE_BOLEH = ["image/png", "image/jpeg", "image/webp"];
@@ -123,7 +124,8 @@ export default function KopSurat() {
         </div>
       </div>
 
-      <div className="grid gap-4 border-t border-teks/10 pt-6 md:grid-cols-2">
+      <Akordeon judul="Lingkungan dan penanda tangan">
+      <div className="grid gap-4 md:grid-cols-2">
         <fieldset className="flex flex-col gap-2">
           <legend className={GAYA_LABEL}>Lingkungan</legend>
           <div className="flex gap-4">
@@ -152,6 +154,7 @@ export default function KopSurat() {
           <input id="nama-rw" className={GAYA_INPUT} value={namaRw} maxLength={60} onChange={(e) => setNamaRw(e.target.value)} />
         </div>
       </div>
+      </Akordeon>
 
       {pesanError && <p role="alert" className="text-sm text-red-700">{pesanError}</p>}
       {pesan && <p role="status" className="text-sm text-green-800">{pesan}</p>}

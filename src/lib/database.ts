@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
 import bcrypt from "bcryptjs";
-import { DAFTAR_IZIN, PERAN_NON_ADMIN } from "@/lib/izin-daftar";
+import { DAFTAR_IZIN, KUNCI_IZIN_LAMA } from "@/lib/izin-daftar";
 
 // Lokasi file database (relatif terhadap folder project)
 const LOKASI_DB = path.join(process.cwd(), "data", "data-rtrw.db");
@@ -149,13 +149,16 @@ function siapkanDatabase(db: DatabaseSync) {
     db.exec("ALTER TABLE pengguna ADD COLUMN perlu_ganti_password INTEGER NOT NULL DEFAULT 0");
   }
 
-  // Isi hak akses awal bila belum ada sama sekali
-  const jumlahHak = (db.prepare("SELECT COUNT(*) AS n FROM hak_akses").get() as { n: number }).n;
-  if (jumlahHak === 0) {
+  // Isi hak akses awal sekali saja. Pada database lama, izin lama tidak ditimpa, hanya izin baru yang diisi.
+  const versiHak = db.prepare("SELECT nilai FROM pengaturan_umum WHERE kunci = 'versi_hak_akses'").get();
+  if (!versiHak) {
+    const adaHak = (db.prepare("SELECT COUNT(*) AS n FROM hak_akses").get() as { n: number }).n > 0;
     const tambahHak = db.prepare("INSERT OR IGNORE INTO hak_akses (peran, izin) VALUES (?, ?)");
     for (const izin of DAFTAR_IZIN) {
+      if (adaHak && KUNCI_IZIN_LAMA.includes(izin.kunci)) continue;
       for (const peran of izin.default) tambahHak.run(peran, izin.kunci);
     }
+    db.prepare("INSERT INTO pengaturan_umum (kunci, nilai) VALUES ('versi_hak_akses', '2')").run();
   }
 
   // Data contoh hanya dibuat kalau belum ada pengguna sama sekali

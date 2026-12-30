@@ -25,6 +25,15 @@ export const DAFTAR_IZIN: Izin[] = [
   { kunci: "riwayat.lihat", grup: "Riwayat", nama: "Lihat riwayat perubahan", default: ["ketua_rt"], bisaDiatur: true },
   { kunci: "pengaturan.lihat", grup: "Pengaturan", nama: "Lihat pengaturan kop dan surat", default: ["ketua_rt"], bisaDiatur: true },
   { kunci: "pengaturan.ubah", grup: "Pengaturan", nama: "Ubah pengaturan kop dan surat", default: ["ketua_rt"], bisaDiatur: true },
+  { kunci: "backup.unduh", grup: "Backup", nama: "Unduh backup dan lihat status backup", default: ["ketua_rt"], bisaDiatur: true },
   { kunci: "pengguna.kelola", grup: "Pengguna dan hak akses", nama: "Kelola akun pengguna", default: [], bisaDiatur: false },
   { kunci: "hak_akses.kelola", grup: "Pengguna dan hak akses", nama: "Atur hak akses peran", default: [], bisaDiatur: false },
+];
+
+// Izin yang sudah ada sejak versi awal. Izin yang ditambahkan kemudian tidak masuk daftar ini,
+// sehingga pada database lama hanya izin baru yang diisi nilai awalnya.
+export const KUNCI_IZIN_LAMA = [
+  "warga.lihat", "warga.ubah", "iuran.lihat", "iuran.bayar", "iuran.nominal",
+  "surat.lihat", "surat.buat", "surat.atas_nama", "surat.hapus", "riwayat.lihat",
+  "pengaturan.lihat", "pengaturan.ubah", "pengguna.kelola", "hak_akses.kelola",
 ];

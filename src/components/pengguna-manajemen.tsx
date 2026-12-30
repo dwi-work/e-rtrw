@@ -21,7 +21,7 @@ export default function PenggunaManajemen() {
   const [pesanTambah, setPesanTambah] = useState<string | null>(null);
 
   const [editDengan, setEditDengan] = useState<Akun | null>(null);
-  const [formEdit, setFormEdit] = useState({ nama: "", peran: "" });
+  const [formEdit, setFormEdit] = useState({ nama: "", peran: "", password: "" });
   const [pesanEdit, setPesanEdit] = useState<string | null>(null);
   const [sementara, setSementara] = useState<string | null>(null);
 
@@ -54,7 +54,7 @@ export default function PenggunaManajemen() {
   function bukaEdit(a: Akun) {
     setPesanEdit(null);
     setSementara(null);
-    setFormEdit({ nama: a.nama, peran: a.peran });
+    setFormEdit({ nama: a.nama, peran: a.peran, password: "" });
     setEditDengan(a);
   }
 
@@ -65,7 +65,7 @@ export default function PenggunaManajemen() {
     const respons = await fetch(`/api/pengguna/${editDengan.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(formEdit),
+      body: JSON.stringify(formEdit.password ? formEdit : { nama: formEdit.nama, peran: formEdit.peran }),
     });
     const d = await respons.json();
     if (!respons.ok) return setPesanEdit(d.pesan ?? "Gagal menyimpan perubahan.");
@@ -182,25 +182,17 @@ export default function PenggunaManajemen() {
               </select>
             </div>
           </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="e-password" className={GAYA_LABEL}>Password baru (kosongkan jika tidak diubah)</label>
+            <input id="e-password" type="password" className={GAYA_INPUT} value={formEdit.password} minLength={8} autoComplete="new-password" onChange={(e) => setFormEdit({ ...formEdit, password: e.target.value })} />
+            <p className="text-xs text-teks/60">Minimal 8 karakter. Pengguna akan diminta mengganti password saat masuk berikutnya.</p>
+          </div>
           {pesanEdit && <p role="alert" className="text-sm text-red-700">{pesanEdit}</p>}
           <div className="flex gap-2">
             <button type="submit" className={GAYA_TOMBOL_UTAMA}>Simpan</button>
             <button type="button" onClick={() => setEditDengan(null)} className={GAYA_TOMBOL_SEKUNDER}>Batal</button>
           </div>
 
-          <div className="space-y-2 border-t border-teks/10 pt-4">
-            <p className="text-sm font-medium">Password</p>
-            <button type="button" onClick={resetPassword} className={`${GAYA_TOMBOL_SEKUNDER} gap-1`}>
-              <KeyRound className="h-3.5 w-3.5" /> Reset password sementara
-            </button>
-            {sementara && (
-              <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm">
-                <p className="font-semibold">Password sementara:</p>
-                <p className="font-mono text-base">{sementara}</p>
-                <p className={GAYA_KETERANGAN}>Catat sekarang dan berikan kepada yang bersangkutan. Password ini tidak akan ditampilkan lagi.</p>
-              </div>
-            )}
-          </div>
         </form>
       </Modal>
     </div>

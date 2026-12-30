@@ -6,9 +6,10 @@ import { GAYA_HALAMAN, GAYA_INPUT, GAYA_JUDUL, GAYA_KETERANGAN, GAYA_LABEL, GAYA
 import KopSurat from "@/components/kop-surat";
 import PenggunaManajemen from "@/components/pengguna-manajemen";
 import HakAkses from "@/components/hak-akses";
+import BackupPanel from "@/components/backup-panel";
 
 type Pengaturan = { jenis_surat: string; nama: string; penanda_tangan: string; format_nomor: string };
-type Tab = "kop" | "surat" | "pengguna" | "hak";
+type Tab = "kop" | "surat" | "pengguna" | "hak" | "backup";
 
 // Pratinjau di browser, memakai contoh yang sama dengan server
 const pratinjau = (format: string) =>
@@ -31,6 +32,7 @@ export default function HalamanPengaturan() {
   const daftarTab: { id: Tab; label: string }[] = [
     ...(bolehLihat ? [{ id: "kop" as Tab, label: "Kop" }, { id: "surat" as Tab, label: "Surat" }] : []),
     ...(adminSaja ? [{ id: "pengguna" as Tab, label: "Pengguna" }, { id: "hak" as Tab, label: "Hak Akses" }] : []),
+    ...(izin?.includes("backup.unduh") ? [{ id: "backup" as Tab, label: "Backup" }] : []),
   ];
 
   // Tab yang aktif harus termasuk yang boleh dilihat
@@ -138,6 +140,12 @@ export default function HalamanPengaturan() {
       {tabTampil === "hak" && (
         <section role="tabpanel" id="panel-hak" aria-labelledby="tab-hak">
           <HakAkses />
+        </section>
+      )}
+
+      {tabTampil === "backup" && (
+        <section role="tabpanel" id="panel-backup" aria-labelledby="tab-backup">
+          <BackupPanel />
         </section>
       )}
     </main>
